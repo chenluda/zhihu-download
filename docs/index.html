@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL2Markdown - 一键将网页文章转换为 Markdown</title>
+    <meta name="description" content="支持知乎、CSDN、微信公众号、稀土掘金等平台的文章转换为 Markdown 格式，完全免费，无需服务器">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #3f37c9;
+            --accent: #4895ef;
+            --success: #4cc9f0;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --border: #e9ecef;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            --shadow-sm: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.8;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Navigation */
+        nav {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow-sm);
+        }
+
+        nav .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--dark);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 100px 0;
+            text-align: center;
+            color: white;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            color: var(--primary);
+            padding: 18px 40px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Main Content */
+        .content {
+            background: white;
+            border-radius: 30px 30px 0 0;
+            padding: 60px 0;
+            min-height: 60vh;
+        }
+
+        .section {
+            margin-bottom: 80px;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.2rem;
+            color: var(--dark);
+            margin-bottom: 50px;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 2px;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: var(--light);
+            padding: 35px;
+            border-radius: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .feature-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--dark);
+        }
+
+        .feature-card p {
+            color: var(--gray);
+            font-size: 0.95rem;
+        }
+
+        /* Supported Sites */
+        .sites-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .site-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            box-shadow: var(--shadow-sm);
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .site-badge i {
+            font-size: 1.3rem;
+        }
+
+        .zhihu { color: #0084ff; }
+        .csdn { color: #fc5531; }
+        .weixin { color: #07c160; }
+        .juejin { color: #1e80ff; }
+
+        /* Installation Steps */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+        }
+
+        .step {
+            position: relative;
+            padding: 30px;
+            background: var(--light);
+            border-radius: 20px;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .step h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: var(--dark);
+        }
+
+        .step p {
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+
+        .step a {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Download Section */
+        .download-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 50px;
+            border-radius: 25px;
+            text-align: center;
+            color: white;
+        }
+
+        .download-box h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .download-box p {
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .download-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            color: #f5576c;
+            padding: 18px 45px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .download-button:hover {
+            transform: scale(1.05);
+        }
+
+        /* Usage Demo */
+        .demo-container {
+            background: var(--dark);
+            border-radius: 20px;
+            padding: 40px;
+            color: white;
+        }
+
+        .demo-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .demo-step {
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .demo-step i {
+            color: var(--success);
+            font-size: 1.5rem;
+            margin-top: 5px;
+        }
+
+        .demo-step-content h4 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .demo-step-content p {
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 40px 0;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-bottom: 20px;
+        }
+
+        .footer-links a {
+            color: white;
+            font-size: 1.5rem;
+            transition: transform 0.3s;
+        }
+
+        .footer-links a:hover {
+            transform: translateY(-3px);
+        }
+
+        .footer-text {
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero, .feature-card, .step, .download-box {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .feature-card:nth-child(2) { animation-delay: 0.1s; }
+        .feature-card:nth-child(3) { animation-delay: 0.2s; }
+        .feature-card:nth-child(4) { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <a href="#" class="logo">
+                <i class="fas fa-file-alt"></i>
+                URL2Markdown
+            </a>
+            <ul class="nav-links">
+                <li><a href="#features">功能特点</a></li>
+                <li><a href="#install">安装指南</a></li>
+                <li><a href="#usage">使用方法</a></li>
+                <li><a href="#download">立即下载</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>一键将网页文章转为 Markdown</h1>
+            <p>支持知乎、CSDN、微信公众号、稀土掘金等主流平台<br>完全免费，无需服务器，保护您的隐私</p>
+            <a href="#download" class="cta-button">
+                <i class="fas fa-download"></i>
+                免费开始使用
+            </a>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="content">
+        <div class="container">
+            <!-- Features Section -->
+            <section id="features" class="section">
+                <h2 class="section-title">功能特点</h2>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <h3>一键转换</h3>
+                        <p>在文章页面点击按钮即可转换，无需复制粘贴，丝滑流畅</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3>完美保留格式</h3>
+                        <p>完整保留原文格式，包括代码块、数学公式、表格等</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        <h3>图片自动下载</h3>
+                        <p>自动下载所有图片并打包，确保离线也能正常阅读</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h3>隐私保护</h3>
+                        <p>所有处理在本地浏览器完成，数据不经过任何服务器</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Supported Sites -->
+            <section class="section">
+                <h2 class="section-title">支持的平台</h2>
+                <div class="sites-grid">
+                    <div class="site-badge">
+                        <i class="fab fa-zhihu zhihu"></i>
+                        知乎专栏
+                    </div>
+                    <div class="site-badge">
+                        <i class="fas fa-code csdn"></i>
+                        CSDN 博客
+                    </div>
+                    <div class="site-badge">
+                        <i class="fab fa-weixin weixin"></i>
+                        微信公众号
+                    </div>
+                    <div class="site-badge">
+                        <i class="fas fa-gem juejin"></i>
+                        稀土掘金
+                    </div>
+                </div>
+            </section>
+
+            <!-- Installation Section -->
+            <section id="install" class="section">
+                <h2 class="section-title">安装指南</h2>
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <h3>安装浏览器扩展</h3>
+                        <p>先安装 Tampermonkey 扩展：<br>
+                        <a href="https://chrome.google.com/webstore/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank">Chrome 版本</a> 或
+                        <a href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank">Edge 版本</a></p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <h3>安装脚本</h3>
+                        <p>点击下方的下载按钮，Tampermonkey 会自动识别并安装脚本</p>
+                    </div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <h3>开始使用</h3>
+                        <p>访问支持的文章页面，点击右上角的下载按钮即可</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Download Section -->
+            <section id="download" class="section">
+                <div class="download-box">
+                    <h2><i class="fas fa-download"></i> 立即安装脚本</h2>
+                    <p>点击下方按钮，Tampermonkey 将自动安装脚本</p>
+                    <a href="https://github.com/blime4/zhihu-download/raw/main/tampermonkey.user.js" class="download-button">
+                        <i class="fas fa-plug"></i>
+                        安装 URL2Markdown 脚本
+                    </a>
+                    <p style="margin-top: 20px; font-size: 0.9rem;">
+                        <i class="fas fa-info-circle"></i>
+                        安装后无需重启浏览器，直接访问文章页面即可使用
+                    </p>
+                    <p style="margin-top: 10px; font-size: 0.85rem; opacity: 0.9;">
+                        <i class="fas fa-lightbulb"></i>
+                        <strong>最新版本：</strong>包含 Copy Link 按钮功能
+                    </p>
+                </div>
+            </section>
+
+            <!-- Usage Section -->
+            <section id="usage" class="section">
+                <h2 class="section-title">使用方法</h2>
+                <div class="demo-container">
+                    <div class="demo-steps">
+                        <div class="demo-step">
+                            <i class="fas fa-external-link-alt"></i>
+                            <div class="demo-step-content">
+                                <h4>访问文章页面</h4>
+                                <p>打开知乎、CSDN、微信公众号或稀土掘金的文章页面</p>
+                            </div>
+                        </div>
+                        <div class="demo-step">
+                            <i class="fas fa-mouse-pointer"></i>
+                            <div class="demo-step-content">
+                                <h4>点击下载按钮</h4>
+                                <p>在页面右上角找到 "下载 Markdown" 按钮，点击开始转换</p>
+                            </div>
+                        </div>
+                        <div class="demo-step">
+                            <i class="fas fa-cog fa-spin"></i>
+                            <div class="demo-step-content">
+                                <h4>等待处理完成</h4>
+                                <p>脚本会自动解析内容、下载图片、生成 ZIP 文件</p>
+                            </div>
+                        </div>
+                        <div class="demo-step">
+                            <i class="fas fa-file-archive"></i>
+                            <div class="demo-step-content">
+                                <h4>下载完成</h4>
+                                <p>浏览器会自动下载包含 Markdown 和图片的 ZIP 文件</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-links">
+                <a href="https://github.com/chenluda/zhihu-download" target="_blank" title="GitHub">
+                    <i class="fab fa-github"></i>
+                </a>
+                <a href="https://www.zhihu.com/people/Glenn" target="_blank" title="知乎">
+                    <i class="fab fa-zhihu"></i>
+                </a>
+                <a href="mailto:chenluda01@gmail.com" title="邮件">
+                    <i class="fas fa-envelope"></i>
+                </a>
+            </div>
+            <p class="footer-text">&copy; 2025 URL2Markdown. 开源项目，免费使用</p>
+            <p class="footer-text">
+                <i class="fab fa-github"></i>
+                托管于 GitHub Pages | 完全静态，无需服务器
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Add scroll effect to nav
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav');
+            if (window.scrollY > 100) {
+                nav.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.1)';
+            } else {
+                nav.style.boxShadow = '0 4px 6px rgba(0, 0, 0, 0.05)';
+            }
+        });
+    </script>
+</body>
+</html>
